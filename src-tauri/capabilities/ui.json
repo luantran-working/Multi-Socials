@@ -5,6 +5,9 @@
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "core:app:allow-version",
+    "updater:default",
+    "process:allow-restart",
     "allow-get-state",
     "allow-memory-usage",
     "allow-save-profile",

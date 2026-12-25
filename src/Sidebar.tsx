@@ -36,11 +36,13 @@ type Props = {
   /** The page shown instead of the accounts. */
   page: string;
   hasNews: boolean;
+  /** A newer release was found when the app started. */
+  hasUpdate: boolean;
   /** Reminders whose time has come. */
   due: number;
 };
 
-export function Sidebar({ state, icons, run, onAdd, onMenu, onOpen, onGo, page, hasNews, due }: Props) {
+export function Sidebar({ state, icons, run, onAdd, onMenu, onOpen, onGo, page, hasNews, hasUpdate, due }: Props) {
   const { collapsed } = state;
   const [query, setQuery] = useState("");
   const [dragging, setDragging] = useState<string | null>(null);
@@ -133,7 +135,13 @@ export function Sidebar({ state, icons, run, onAdd, onMenu, onOpen, onGo, page, 
         onClick={() => onGo("reminders")}
       />
       {lock}
-      <IconButton icon="settings" label="Cài đặt" pressed={page === "settings"} onClick={() => onGo("settings")} />
+      <IconButton
+        icon="settings"
+        label={hasUpdate ? "Cài đặt, có bản cập nhật mới" : "Cài đặt"}
+        className={hasUpdate ? "news" : undefined}
+        pressed={page === "settings"}
+        onClick={() => onGo("settings")}
+      />
     </>
   );
   const grid = GRIDS.findIndex((g) => g.count === state.grid);

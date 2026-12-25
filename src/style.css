@@ -391,3 +391,17 @@ button.icon.news::after {
 .notice.info { background: var(--primary); color: var(--on-primary); }
 .notice p { flex: 1; max-height: 42px; overflow: hidden; line-height: 1.4; user-select: text; }
 .notice button { padding: 4px 12px; color: var(--ink); }
+
+/* ---- updates ---- */
+.update-actions button { display: inline-flex; align-items: center; gap: 6px; }
+.update-actions button svg { flex: none; }
+.update-progress { display: grid; gap: 8px; }
+.update-progress progress { width: 100%; height: 8px; accent-color: var(--primary); }
+.version { font-weight: 600; font-variant-numeric: tabular-nums; }
+.notes {
+  max-height: 180px; overflow-y: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--base); font: 400 13px/1.5 "Onest", sans-serif;
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text;
+}
+.detail { overflow-wrap: anywhere; user-select: text; }
+.line > svg { flex: none; }

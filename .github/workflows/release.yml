@@ -1,0 +1,93 @@
+name: Release
+
+# Push a version tag (for example v1.5.0) or run this workflow by hand.
+# A draft GitHub Release is created with the installer, its signature and
+# latest.json. Publishing the draft is what makes the in-app updater see it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: npm ci
+
+      - name: Check that the tag matches tauri.conf.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $tag = "${{ github.ref_name }}".TrimStart("v")
+          if ($version -ne $tag) {
+            Write-Error "Tag ${{ github.ref_name }} không khớp version $version trong src-tauri/tauri.conf.json"
+            exit 1
+          }
+
+      - name: Check updater signing secrets
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:KEY)) {
+            Write-Error "Thiếu secret TAURI_SIGNING_PRIVATE_KEY. Xem docs/RELEASING.md."
+            exit 1
+          }
+
+      - name: Read release notes from CHANGELOG.md
+        id: notes
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $at = -1
+          for ($i = 0; $i -lt $lines.Length; $i++) {
+            if ($lines[$i] -match "^##\s+\[?v?$([regex]::Escape($version))\]?(\s|$)") { $at = $i; break }
+          }
+          if ($at -lt 0) {
+            $body = "Multi-Socials v$version. Xem CHANGELOG.md trong repo để biết chi tiết."
+          } else {
+            $section = @()
+            for ($i = $at + 1; $i -lt $lines.Length; $i++) {
+              if ($lines[$i] -match "^##\s") { break }
+              $section += $lines[$i]
+            }
+            $body = ($section -join "`n").Trim()
+            if (-not $body) { $body = "Multi-Socials v$version." }
+          }
+          $delimiter = "CHANGELOG_EOF"
+          "body<<$delimiter" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $body | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $delimiter | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build, sign and upload to a draft release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Multi-Socials v__VERSION__"
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: true
+          prerelease: false
+          updaterJsonPreferNsis: true
+          args: --config src-tauri/tauri.release.json

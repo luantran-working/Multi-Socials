@@ -14,6 +14,7 @@ import { SettingsPage, type SettingsTab } from "./SettingsPage";
 import { type OpenMenu, Sidebar } from "./Sidebar";
 import { SnippetsPage } from "./SnippetsPage";
 import { PasswordField, Status } from "./ui";
+import { autoCheck } from "./updater";
 
 type View =
   | { name: "panes" }
@@ -31,7 +32,12 @@ export function App() {
   const [state, setState] = useState<State | null>(null);
   const [view, setView] = useState<View>({ name: "panes" });
   /** `info` is for messages that are not problems. */
-  const [notice, setNotice] = useState<{ text: string; info?: boolean } | null>(null);
+  const [notice, setNotice] = useState<{
+    text: string;
+    info?: boolean;
+    action?: { label: string; run: () => void };
+  } | null>(null);
+  const [hasUpdate, setHasUpdate] = useState(false);
   const [search, setSearch] = useState<{ onlySnippets: boolean } | null>(null);
   const [history, setHistory] = useState<Entry[]>([]);
   const [seenAt, setSeenAt] = useState(() => Date.now());
@@ -75,6 +81,7 @@ export function App() {
     if (page === "add") show({ name: "edit", profile: null });
     else if (page === "quiet") show({ name: "settings", tab: "notices" });
     else if (page === "spaces") show({ name: "settings", tab: "spaces" });
+    else if (page === "update") show({ name: "settings", tab: "update" });
     else if (page === "customer-here") state?.active && showCustomer(state.active);
     else show({ name: page });
   };
@@ -176,6 +183,25 @@ export function App() {
     if (view.name === "notices") setSeenAt(Date.now());
   }, [view.name, newest]);
 
+  // GitHub Releases are checked quietly at most once a day. Offline is not an error.
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    void autoCheck().then((result) => {
+      if (!alive || result.kind !== "found") return;
+      setHasUpdate(true);
+      const version = result.update.version;
+      setNotice({
+        text: `Đã có bản ${version}. Cài trong Cài đặt › Cập nhật.`,
+        info: true,
+        action: { label: "Xem bản mới", run: () => show({ name: "settings", tab: "update" }) },
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
+
   // src-tauri/src/browser.rs handles the same keys while a page has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -220,6 +246,7 @@ export function App() {
         onGo={(page) => (view.name === page ? close() : go(page))}
         page={view.name}
         hasNews={newest > seenAt}
+        hasUpdate={hasUpdate}
         due={book.reminders.filter((r) => r.told).length}
       />
       {view.name === "edit" ? (
@@ -293,6 +320,18 @@ export function App() {
           style={{ left: state.collapsed ? RAIL : SIDEBAR }}
         >
           <p title={notice.text}>{notice.text}</p>
+          {notice.action && (
+            <button
+              type="button"
+              onClick={() => {
+                const action = notice.action;
+                setNotice(null);
+                action?.run();
+              }}
+            >
+              {notice.action.label}
+            </button>
+          )}
           <button type="button" onClick={() => setNotice(null)}>Đóng</button>
         </div>
       )}

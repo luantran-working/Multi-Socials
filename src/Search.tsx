@@ -3,7 +3,7 @@ import { type Book, clock, GRIDS, type Icons, plain, platformName, type Run, typ
 import { Icon, type IconName } from "./Icon";
 
 export type Go =
-  | "add" | "settings" | "quiet" | "spaces" | "snippets" | "notices" | "customers" | "reminders" | "customer-here";
+  | "add" | "settings" | "quiet" | "spaces" | "update" | "snippets" | "notices" | "customers" | "reminders" | "customer-here";
 type Item = { key: string; icon: IconName; image?: string; label: string; detail: string; pick: () => void;
   /** Only listed when looked for. */
   quietly?: boolean;
@@ -99,6 +99,7 @@ export function Search(props: Props) {
       ...GRIDS.map((g) => command(g.icon, g.label, "Chia màn hình", () => run("set_grid", { grid: g.count }))),
       page("plus", "Thêm tài khoản", "", "add"),
       page("settings", "Cài đặt", "Màu nền, chạy nền, bảo mật, sao lưu", "settings"),
+      page("download", "Cập nhật ứng dụng", "Kiểm tra bản mới trên GitHub", "update"),
       ...(state.hasPassword ? [command("lock", "Khóa app", "Ctrl+Shift+L", () => run("lock_app"))] : []),
     ];
   }, [state, book, icons, onlySnippets]);

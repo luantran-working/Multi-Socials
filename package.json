@@ -1,7 +1,7 @@
 {
   "name": "multi-socials",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,11 +9,14 @@
     "tauri": "tauri",
     "app": "tauri dev",
     "app:build": "tauri build",
+    "release:build": "tauri build --config src-tauri/tauri.release.json",
     "harness:build": "tauri build --no-bundle --features harness --config src-tauri/tauri.harness.json",
     "harness": "node harness/run.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-process": "2.4.0",
+    "@tauri-apps/plugin-updater": "2.14.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

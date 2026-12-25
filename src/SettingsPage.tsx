@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { call, type Run, type Settings, type State } from "./api";
 import { Icon } from "./Icon";
 import { DangerButton, type Message, PasswordField, Row, Segmented, Select, Sheet, Status, SwitchRow } from "./ui";
+import { UpdateTab } from "./updater";
 
 const TABS = [
   { id: "look", label: "Hiển thị", icon: "look" },
@@ -10,6 +11,7 @@ const TABS = [
   { id: "background", label: "Chạy nền", icon: "power" },
   { id: "lock", label: "Bảo mật", icon: "lock" },
   { id: "backup", label: "Sao lưu", icon: "archive" },
+  { id: "update", label: "Cập nhật", icon: "download" },
 ] as const;
 export type SettingsTab = (typeof TABS)[number]["id"];
 
@@ -151,6 +153,7 @@ export function SettingsPage({ state, run, first, onClose }: Props) {
       )}
       {tab === "lock" && <LockTab state={state} change={change} />}
       {tab === "backup" && <BackupTab />}
+      {tab === "update" && <UpdateTab />}
     </Sheet>
   );
 }

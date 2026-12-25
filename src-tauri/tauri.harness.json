@@ -1,1 +1,10 @@
-{ "mainBinaryName": "multi-socials-harness", "identifier": "vn.multisocials.harness" }
+{
+  "mainBinaryName": "multi-socials-harness",
+  "identifier": "vn.multisocials.harness",
+  "plugins": {
+    "updater": {
+      "endpoints": ["http://127.0.0.1:9412/latest.json"],
+      "dangerousInsecureTransportProtocol": true
+    }
+  }
+}

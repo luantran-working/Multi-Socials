@@ -153,6 +153,10 @@ fn main() {
         // Two copies would fight over the same session folders.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| notify::show_window(app)))
         .plugin(tauri_plugin_dialog::init())
+        // Updates are signed with the key whose public half is in tauri.conf.json.
+        // Only the UI webview is allowed to call the updater (capabilities/ui.json).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .setup(setup)
         .on_menu_event(|app, event| actions::menu_event(app, event.id().as_ref()))
         .on_window_event(|window, event| match event {

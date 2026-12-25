@@ -13,6 +13,9 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const EXE = path.join(ROOT, "src-tauri/target/release/multi-socials-harness.exe");
 const OUT = path.join(ROOT, "harness/out");
 const PORT = 9400;
+// The harness build points the updater at this port (tauri.harness.json);
+// it is outside the DevTools range 9400-9410 used by the UI and account webviews.
+const UPDATE_PORT = 9412;
 const SIDEBAR = 264;
 const RAIL = 64;
 const HEADER = 34;
@@ -1274,6 +1277,108 @@ const checks = {
     await s.stop();
   },
 
+  async updates() {
+    const version = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
+    let release = {
+      version: "9.9.9",
+      notes: "Bản thử nghiệm\nDòng thứ hai",
+      pub_date: new Date().toISOString(),
+      platforms: { "windows-x86_64": { signature: "dWJ1c2g=", url: `http://127.0.0.1:${UPDATE_PORT}/update.exe` } },
+    };
+    let requests = 0;
+    let downloads = 0;
+    const server = http.createServer((req, res) => {
+      if (req.url === "/latest.json" && release) {
+        requests++;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(release));
+      } else if (req.url === "/latest.json") {
+        requests++;
+        res.writeHead(204);
+        res.end();
+      } else if (req.url === "/update.exe") {
+        downloads++;
+        res.writeHead(200, { "content-type": "application/octet-stream" });
+        res.end(Buffer.alloc(2048, 7));
+      } else {
+        res.writeHead(404);
+        res.end();
+      }
+    });
+    await new Promise((ok) => server.listen(UPDATE_PORT, "127.0.0.1", ok));
+    try {
+      const s = await Session.start("updates", localStore(1));
+      const notice = await until(
+        "update notice",
+        () =>
+          evaluate(0, "document.querySelector('.notice p')?.textContent").then((t) =>
+            t?.includes("9.9.9") ? t : false,
+          ),
+        20000,
+      );
+      check("a newer release is found when the app starts", notice.includes("9.9.9"), notice);
+      const marked = await evaluate(0, "document.querySelector('.tools .icon:last-child').classList.contains('news')");
+      await evaluate(
+        0,
+        "[...document.querySelectorAll('.notice button')].find((b) => b.textContent.includes('Xem bản mới')).click()",
+      );
+      await until("update tab", () =>
+        evaluate(
+          0,
+          `document.querySelector('.tabs button[aria-selected="true"]')?.textContent.includes('Cập nhật') && document.querySelector('.sheet .version')?.textContent === 'v${version}' && !!document.querySelector('.notes')`,
+        ),
+      );
+      const tab = await evaluate(
+        0,
+        "({ selected: document.querySelector('.tabs button[aria-selected=\"true\"]').textContent, version: document.querySelector('.version').textContent, body: document.querySelector('.body')?.textContent, notes: document.querySelector('.notes')?.textContent })",
+      );
+      check(
+        "the update tab shows the running version, the new version and its notes",
+        marked && tab.selected.includes("Cập nhật") && tab.version === `v${version}` && tab.body.includes("Đã có bản v9.9.9") && tab.notes === "Bản thử nghiệm\nDòng thứ hai",
+        JSON.stringify(tab),
+      );
+      await evaluate(
+        0,
+        "[...document.querySelectorAll('.update-actions button')].find((b) => b.textContent.includes('Tải và cài đặt')).click()",
+      );
+      const failed = await until(
+        "download failure reported",
+        () => evaluate(0, "document.querySelector('.body .detail')?.textContent"),
+        30000,
+      );
+      // The download events are delivered asynchronously: give a late "Finished" time to (wrongly) overwrite the error.
+      await sleep(1500);
+      const stillFailed = await evaluate(0, "document.querySelector('.body .bad')?.textContent");
+      check(
+        "a download that fails signature verification is reported and not installed",
+        /Không tải hoặc cài được bản mới/.test(stillFailed ?? "") &&
+          /minisign|signature/i.test(failed) &&
+          downloads === 1 &&
+          (await invoke("get_state")).profiles.length === 1,
+        `${failed} requests=${requests} downloads=${downloads}`,
+      );
+      release = null;
+      const before = requests;
+      await evaluate(
+        0,
+        "[...document.querySelectorAll('.update-actions button')].find((b) => b.textContent.includes('Kiểm tra cập nhật')).click()",
+      );
+      const latest = await until(
+        "up to date",
+        () => evaluate(0, "document.querySelector('.body .good')?.textContent"),
+        20000,
+      );
+      check(
+        "204 from the update server means this is the newest version",
+        latest.includes(`(v${version})`) && requests > before,
+        `${latest} req=${requests} before=${before}`,
+      );
+      await s.stop();
+    } finally {
+      server.close();
+    }
+  },
+
   async screens() {
     const fb = "https://www.facebook.com/";
     const names = [["Lan bán hàng", "Cửa hàng"], ["Shop Gốm Nhà Mây", "Cửa hàng"], ["Page khách Minh", "Khách hàng"], ["Zalo cá nhân", ""], ["Đặng Thu Hà", "Khách hàng"], ["TikTok Lan", "Cửa hàng"], ["Insta Gốm", "Cửa hàng"]];
@@ -1356,11 +1461,12 @@ const checks = {
     await sleep(300);
     const quietDaily = async (on) => invoke("save_settings", { settings: { ...(await invoke("get_state")).settings, quietDaily: on } });
     await quietDaily(true);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await click(".tabs button", i);
       await fits(`settings ${i}`);
       if (i === 1) await shot("settings-notices-small");
       if (i === 2) await shot("settings-spaces-small");
+      if (i === 6) await shot("settings-update-small");
     }
     await quietDaily(false);
     await shot("settings-small");
@@ -1418,6 +1524,8 @@ const checks = {
     await theme("dark");
     await click(".tabs button", 1);
     await shot("settings-dark");
+    await click(".tabs button", 6);
+    await shot("settings-update-dark");
     // Unread titles in pages nobody is watching fill the list.
     await invoke("open_profile", { id: "1" });
     await invoke("set_grid", { grid: 1 });
