@@ -53,6 +53,7 @@ App viết bằng **Tauri 2 (Rust) + React + TypeScript**, dùng **WebView2** c�
 - **Cập nhật trong app từ GitHub Releases:** Cài đặt › Cập nhật (hoặc `Ctrl+K` → "Cập nhật ứng dụng").
 - Tự kiểm tra tối đa mỗi ngày một lần khi mở app; có bản mới thì hiện thông báo ở thanh dưới và chấm đỏ trên nút Cài đặt.
 - Bản cài được **ký số** (minisign); app kiểm tra chữ ký trước khi cài. Cài xong app tự đóng và mở lại, tài khoản giữ nguyên đăng nhập.
+- **Lưu ý:** các bản từ 1.4.0 trở về trước chưa có cơ chế cập nhật — cần cài 1.5.0 thủ công một lần. Từ 1.5.0 trở đi, các bản sau được cập nhật tự động.
 
 | Cài đặt (7 tab, vừa cửa sổ nhỏ nhất) | Sổ khách hàng |
 |---|---|
