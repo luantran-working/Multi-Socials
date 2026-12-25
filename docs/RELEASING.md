@@ -38,7 +38,7 @@ Vào repo GitHub → **Settings → Secrets and variables → Actions → New re
 
 | Tên secret | Giá trị |
 |---|---|
-| `TAURI_SIGNING_PRIVATE_KEY` | Toàn bộ nội dung file `multi-socials.key` (dán cả dòng đầu `untrusted comment:` cho đến hết) |
+| `TAURI_SIGNING_PRIVATE_KEY` | Toàn bộ nội dung file `multi-socials.key` (một dòng base64, không xuống dòng, không thêm ngoặc kép) |
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Nội dung `PASSWORD.txt` (mật khẩu của khóa) |
 
 `GITHUB_TOKEN` do Actions tự cấp; workflow đã khai báo `permissions: contents: write`.
