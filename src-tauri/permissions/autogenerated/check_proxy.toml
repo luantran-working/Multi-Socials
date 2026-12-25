@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-check-proxy"
+description = "Enables the check_proxy command without any pre-configured scope."
+commands.allow = ["check_proxy"]
+
+[[permission]]
+identifier = "deny-check-proxy"
+description = "Denies the check_proxy command without any pre-configured scope."
+commands.deny = ["check_proxy"]

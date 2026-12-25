@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-grid"
+description = "Enables the set_grid command without any pre-configured scope."
+commands.allow = ["set_grid"]
+
+[[permission]]
+identifier = "deny-set-grid"
+description = "Denies the set_grid command without any pre-configured scope."
+commands.deny = ["set_grid"]

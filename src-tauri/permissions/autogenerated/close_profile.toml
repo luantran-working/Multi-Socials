@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-close-profile"
+description = "Enables the close_profile command without any pre-configured scope."
+commands.allow = ["close_profile"]
+
+[[permission]]
+identifier = "deny-close-profile"
+description = "Denies the close_profile command without any pre-configured scope."
+commands.deny = ["close_profile"]
