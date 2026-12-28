@@ -20,9 +20,14 @@ pub struct Workspace {
     pub ratio_y: f64,
 }
 
-/// Saves what is open now, replacing the workspace of that name if any.
+/// Saves a workspace, replacing the one with the same name if any.
+/// When `accounts` is omitted, saves the currently open accounts and layout.
 #[tauri::command]
-pub async fn save_workspace(app: AppHandle, name: String) -> Result<()> {
+pub async fn save_workspace(
+    app: AppHandle,
+    name: String,
+    accounts: Option<Vec<String>>,
+) -> Result<()> {
     let state = app.state::<App>();
     state.require_unlocked()?;
     let name = name.trim().to_string();
@@ -31,23 +36,50 @@ pub async fn save_workspace(app: AppHandle, name: String) -> Result<()> {
     }
     {
         let mut s = state.session();
-        if s.store.open.is_empty() {
-            return Err("Hãy mở ít nhất một tài khoản rồi lưu".into());
-        }
         let at = s.store.workspaces.iter().position(|w| w.name == name);
         let id = match at {
             Some(at) => s.store.workspaces[at].id.clone(),
             None => s.store.new_id(),
         };
-        let workspace = Workspace {
-            id,
-            name,
-            open: s.store.open.clone(),
-            panes: s.store.panes.clone(),
-            grid: s.store.grid,
-            ratio_x: s.store.ratio_x,
-            ratio_y: s.store.ratio_y,
+        let (open, panes, grid, ratio_x, ratio_y) = match accounts {
+            Some(wanted) => {
+                let mut open = Vec::new();
+                for pid in wanted {
+                    if s.store.profiles.iter().any(|p| p.id == pid) && !open.contains(&pid) {
+                        open.push(pid);
+                    }
+                }
+                if open.is_empty() {
+                    return Err("Hãy chọn ít nhất một tài khoản cho không gian".into());
+                }
+                let (grid, ratio_x, ratio_y, prev_panes) = match at {
+                    Some(idx) => {
+                        let w = &s.store.workspaces[idx];
+                        (w.grid, w.ratio_x, w.ratio_y, w.panes.clone())
+                    }
+                    None => (s.store.grid, s.store.ratio_x, s.store.ratio_y, s.store.panes.clone()),
+                };
+                let mut panes: Vec<String> =
+                    prev_panes.into_iter().filter(|pid| open.contains(pid)).collect();
+                if panes.is_empty() {
+                    panes = open.iter().take(grid.max(1)).cloned().collect();
+                }
+                (open, panes, grid, ratio_x, ratio_y)
+            }
+            None => {
+                if s.store.open.is_empty() {
+                    return Err("Hãy mở ít nhất một tài khoản rồi lưu".into());
+                }
+                (
+                    s.store.open.clone(),
+                    s.store.panes.clone(),
+                    s.store.grid,
+                    s.store.ratio_x,
+                    s.store.ratio_y,
+                )
+            }
         };
+        let workspace = Workspace { id, name, open, panes, grid, ratio_x, ratio_y };
         match at {
             Some(at) => s.store.workspaces[at] = workspace,
             None => s.store.workspaces.push(workspace),

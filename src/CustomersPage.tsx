@@ -1,7 +1,9 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { type Book, call, type Customer, plain, type State } from "./api";
 import { Icon, IconButton } from "./Icon";
-import { AccountSelect, DangerButton, Field, type Message, Status, TextField } from "./ui";
+import {
+  AccountSelect, Chip, DangerButton, Field, type Message, SearchInput, Status, TextAreaField, TextField,
+} from "./ui";
 
 export const NEW_CUSTOMER: Customer = { id: "", name: "", phone: "", tags: [], note: "", account: "", link: "" };
 
@@ -56,12 +58,11 @@ export function CustomersPage({ state, book, first, onOpen, onRemind, onFromPage
           <IconButton icon="close" label="Đóng" onClick={onClose} />
         </header>
         <div className="pick">
-          <input
-            type="search"
-            aria-label="Tìm khách"
+          <SearchInput
+            label="Tìm khách"
             placeholder="Tìm tên, số, nhãn"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
           />
           <button type="button" aria-pressed={customer.id === ""} onClick={blank}>
             <Icon name="plus" />
@@ -137,20 +138,35 @@ function Form(props: {
   return (
     <form className="body" onSubmit={submit}>
       <div className="fields">
-        <TextField label="Tên khách" autoFocus value={form.name} onChange={(name) => set({ name })} />
-        <TextField label="Số điện thoại" type="tel" value={form.phone} onChange={(phone) => set({ phone })} />
+        <TextField
+          label="Tên khách"
+          autoFocus
+          value={form.name}
+          placeholder="Ví dụ: Trần Thị Lan"
+          onChange={(name) => set({ name })}
+        />
+        <TextField
+          label="Số điện thoại"
+          type="tel"
+          value={form.phone}
+          placeholder="Ví dụ: 0903 111 222"
+          onChange={(phone) => set({ phone })}
+        />
         <Field label="Chat bằng tài khoản">
           <AccountSelect state={state} value={form.account} onChange={(account) => set({ account })} />
         </Field>
-        <Field label="Nhãn">
-          <input aria-label="Nhãn" value={tags} placeholder="Khách sỉ, Đã cọc" onChange={(e) => setTags(e.target.value)} />
-        </Field>
+        <TextField
+          label="Nhãn"
+          value={tags}
+          placeholder="Khách sỉ, Đã cọc"
+          onChange={setTags}
+        />
         {unused.length > 0 && (
           <div className="chips wide">
             {unused.map((t) => (
-              <button key={t} type="button" onClick={() => setTags([...used.filter(Boolean), t].join(", "))}>
+              <Chip key={t} onClick={() => setTags([...used.filter(Boolean), t].join(", "))}>
                 + {t}
-              </button>
+              </Chip>
             ))}
           </div>
         )}
@@ -161,9 +177,14 @@ function Form(props: {
           placeholder="Để trống nếu trang không có link riêng, như Zalo"
           onChange={(link) => set({ link })}
         />
-        <Field label="Ghi chú" wide>
-          <textarea aria-label="Ghi chú" rows={3} value={form.note} onChange={(e) => set({ note: e.target.value })} />
-        </Field>
+        <TextAreaField
+          label="Ghi chú"
+          wide
+          rows={3}
+          value={form.note}
+          placeholder="Ghi chú thêm về khách hàng, sở thích, địa chỉ giao…"
+          onChange={(note) => set({ note })}
+        />
       </div>
       <div className="line">
         <button type="submit" className="primary">{customer.id ? "Lưu" : "Thêm khách"}</button>

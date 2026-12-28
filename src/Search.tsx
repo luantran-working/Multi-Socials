@@ -143,20 +143,23 @@ export function Search(props: Props) {
         aria-label={onlySnippets ? "Chọn câu mẫu" : "Tìm nhanh"}
         onKeyDown={onKeyDown}
       >
-        <input
-          autoFocus
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="search-list"
-          aria-activedescendant={found.length ? `search-${at}` : undefined}
-          aria-label="Tìm nhanh"
-          placeholder={onlySnippets ? "Tìm câu mẫu để điền vào ô chat" : "Tìm tài khoản, khách hàng, câu mẫu, cài đặt"}
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setCursor(0);
-          }}
-        />
+        <div className="search-bar">
+          <Icon name="search" />
+          <input
+            autoFocus
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="search-list"
+            aria-activedescendant={found.length ? `search-${at}` : undefined}
+            aria-label="Tìm nhanh"
+            placeholder={onlySnippets ? "Tìm câu mẫu để điền vào ô chat" : "Tìm tài khoản, khách hàng, câu mẫu, cài đặt"}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setCursor(0);
+            }}
+          />
+        </div>
         <ul id="search-list" role="listbox" ref={list}>
           {found.map((item, i) => (
             <li

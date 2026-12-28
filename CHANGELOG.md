@@ -2,6 +2,23 @@
 
 Các thay đổi đáng chú ý của Multi-Socials. Phiên bản theo [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-28
+
+### Thêm mới
+
+- **Bộ chọn ngày giờ (`DateTimePicker` / `DatePicker`) riêng:** thay thế ô `datetime-local` mặc định của hệ thống ở mục Nhắc việc bằng popup lịch tiếng Việt đồng bộ theme sáng/tối, lịch tuần từ T2 đến CN, chọn nhanh tháng/năm, chọn giờ/phút 24h, nút **Xóa**, **Bây giờ**, **Xong**.
+- **Chọn tài khoản trong Không gian làm việc:** mục Cài đặt › Không gian cho phép tick chọn/bỏ chọn bất kỳ tài khoản nào (kể cả tài khoản đang đóng), có nút chọn nhanh **Đang mở**, **Tất cả**, **Bỏ chọn** và nút **Sửa** để chỉnh lại không gian đã lưu.
+- **Mở rộng bộ component UI dùng chung:** thêm `Input`, `SearchInput` (icon kính lúp + nút xóa tuỳ chỉnh), `TextArea`, `TextAreaField`, `Button`, `Chip`, `Badge`, `EmptyState`, `Status` kèm icon và biến thể `variant="dialog"` cho `Sheet`.
+
+### Thay đổi
+
+- **Cài đặt dạng Dialog:** bấm Cài đặt mở thành hộp thoại modal giữa màn hình có nền mờ thay vì thay thế toàn bộ trang; bấm ra ngoài hoặc nhấn `Escape` để đóng.
+- **Chuẩn hoá `placeholder` trên toàn app:** bắt buộc `placeholder` ở mức TypeScript cho các ô nhập (`Input`, `TextField`, `SearchInput`, `TextArea`, `TextAreaField`, `PasswordField`, `Combobox`) và bổ sung placeholder tiếng Việt cho các form còn thiếu (Khách hàng, Cài đặt, Màn hình khóa, Proxy).
+
+### Sửa lỗi
+
+- Căn chỉnh lại icon và chữ trong tất cả button (ví dụ nút **Gửi thử** ở Cài đặt › Thông báo).
+
 ## [1.5.0] - 2026-12-25
 
 ### Thêm mới

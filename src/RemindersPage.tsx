@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { type Book, call, clock, type Reminder, type State } from "./api";
 import { Icon, IconButton } from "./Icon";
-import { AccountSelect, DangerButton, Field, type Message, Select, Status, TextField } from "./ui";
+import { AccountSelect, Chip, DangerButton, DateTimePicker, Field, type Message, Select, Status, TextField } from "./ui";
 
 const MINUTE = 60_000;
 export const NEW_REMINDER: Reminder = { id: "", text: "", at: 0, account: "", customer: "", told: false };
@@ -11,8 +11,6 @@ const at = (hour: number, days: number) => {
   t.setDate(t.getDate() + days);
   return t.setHours(hour, 0, 0, 0);
 };
-/** The value of a datetime-local input, in local time. */
-const toInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * MINUTE).toISOString().slice(0, 16);
 
 type Props = {
   state: State;
@@ -121,15 +119,15 @@ function Form(props: {
       />
       <Field label="Nhắc lúc">
         <div className="line">
-          <input
-            type="datetime-local"
-            aria-label="Nhắc lúc"
-            value={form.at ? toInput(form.at) : ""}
-            onChange={(e) => set({ at: e.target.value ? new Date(e.target.value).getTime() : 0 })}
+          <DateTimePicker
+            label="Nhắc lúc"
+            value={form.at}
+            placeholder="Chọn ngày và giờ"
+            onChange={(at) => set({ at })}
           />
           <div className="chips">
             {presets.map(([label, time]) => (
-              <button key={label} type="button" onClick={() => set({ at: time() })}>{label}</button>
+              <Chip key={label} onClick={() => set({ at: time() })}>{label}</Chip>
             ))}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { type CSSProperties, type DragEvent, type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
 import { call, colorOf, GRIDS, type Icons, plain, platformName, type Profile, type Run, type State, type Workspace } from "./api";
 import { Avatar, Icon, IconButton } from "./Icon";
+import { SearchInput } from "./ui";
 
 /** Whether this workspace is what is open now. */
 export const isIn = (state: State, w: Workspace) =>
@@ -152,13 +153,12 @@ export function Sidebar({ state, icons, run, onAdd, onMenu, onOpen, onGo, page, 
       <div className="top">
         {toggle}
         {!collapsed && (
-          <input
+          <SearchInput
             ref={search}
-            type="search"
+            label="Tìm tài khoản"
             placeholder="Tìm tài khoản"
-            aria-label="Tìm tài khoản"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
           />
         )}
       </div>

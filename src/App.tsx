@@ -274,8 +274,6 @@ export function App() {
           onOpenCustomer={(id) => run("open_customer", { id })}
           onClose={close}
         />
-      ) : view.name === "settings" ? (
-        <SettingsPage key={view.tab} state={state} run={run} first={view.tab} onClose={close} />
       ) : view.name === "snippets" ? (
         <SnippetsPage state={state} onClose={close} />
       ) : view.name === "notices" ? (
@@ -312,6 +310,9 @@ export function App() {
         <Panes state={state} icons={icons} run={run} banner={banner} onCustomer={showCustomer} onMenu={openMenu} />
       ) : (
         <Empty hasAccounts={state.profiles.length > 0} onAdd={() => show({ name: "edit", profile: null })} />
+      )}
+      {view.name === "settings" && (
+        <SettingsPage key={view.tab} state={state} run={run} first={view.tab} onClose={close} />
       )}
       {notice && (
         <div
@@ -397,7 +398,13 @@ function LockScreen() {
       <form onSubmit={submit}>
         <Icon name="lock" />
         <h1>Multi-Socials đang khóa</h1>
-        <PasswordField label="Mật khẩu" autoFocus value={password} onChange={setPassword} />
+        <PasswordField
+          label="Mật khẩu"
+          autoFocus
+          value={password}
+          placeholder="Nhập mật khẩu mở khóa"
+          onChange={setPassword}
+        />
         <Status message={error ? { ok: false, text: error } : null} />
         <button type="submit" className="primary" disabled={busy}>
           {busy ? "Đang mở…" : "Mở khóa"}

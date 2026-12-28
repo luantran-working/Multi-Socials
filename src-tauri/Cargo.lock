@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "multi-socials"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "argon2",
  "chacha20poly1305",

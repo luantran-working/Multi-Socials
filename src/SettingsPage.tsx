@@ -1,7 +1,6 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { call, type Run, type Settings, type State } from "./api";
-import { Icon } from "./Icon";
-import { DangerButton, type Message, PasswordField, Row, Segmented, Select, Sheet, Status, SwitchRow } from "./ui";
+import { type CSSProperties, type FormEvent, useEffect, useState } from "react";
+import { call, colorOf, type Run, type Settings, type State } from "./api";
+import { Button, Chip, DangerButton, Input, type Message, PasswordField, Row, Segmented, Select, Sheet, Status, SwitchRow } from "./ui";
 import { UpdateTab } from "./updater";
 
 const TABS = [
@@ -39,7 +38,7 @@ export function SettingsPage({ state, run, first, onClose }: Props) {
   const change = (part: Partial<Settings>) => run("save_settings", { settings: { ...settings, ...part } });
 
   return (
-    <Sheet title="Cài đặt" tabs={[...TABS]} tab={tab} onTab={setTab} onClose={onClose}>
+    <Sheet title="Cài đặt" variant="dialog" tabs={[...TABS]} tab={tab} onTab={setTab} onClose={onClose}>
       {tab === "look" && (
         <>
           <Row title="Màu nền">
@@ -77,10 +76,7 @@ export function SettingsPage({ state, run, first, onClose }: Props) {
             onChange={(notifications) => change({ notifications })}
           />
           <Row title="Thử thông báo" hint="Nếu không thấy gì, mở Cài đặt Windows, Hệ thống, Thông báo và bật Multi-Socials.">
-            <button type="button" onClick={() => run("test_notification", {})}>
-              <Icon name="bell" />
-              Gửi thử
-            </button>
+            <Button icon="bell" onClick={() => run("test_notification", {})}>Gửi thử</Button>
           </Row>
           <SwitchRow
             title="Không làm phiền hằng ngày"
@@ -210,11 +206,26 @@ function LockTab({ state, change }: { state: State; change: (s: Partial<Settings
       </p>
       <div className="fields">
         {state.hasPassword && (
-          <PasswordField label="Mật khẩu hiện tại" value={current} onChange={setCurrent} />
+          <PasswordField
+            label="Mật khẩu hiện tại"
+            value={current}
+            placeholder="Nhập mật khẩu hiện tại"
+            onChange={setCurrent}
+          />
         )}
         {state.hasPassword && <span />}
-        <PasswordField label="Mật khẩu mới" value={next} onChange={setNext} />
-        <PasswordField label="Nhập lại mật khẩu mới" value={again} onChange={setAgain} />
+        <PasswordField
+          label="Mật khẩu mới"
+          value={next}
+          placeholder="Nhập mật khẩu mới"
+          onChange={setNext}
+        />
+        <PasswordField
+          label="Nhập lại mật khẩu mới"
+          value={again}
+          placeholder="Nhập lại mật khẩu mới"
+          onChange={setAgain}
+        />
       </div>
       <div className="line">
         <button type="submit" className="primary">{state.hasPassword ? "Đổi mật khẩu" : "Bật khóa app"}</button>
@@ -237,50 +248,113 @@ const KINDS = {
 
 function SpacesTab({ state }: { state: State }) {
   const [name, setName] = useState("");
+  const [selected, setSelected] = useState<string[]>(() =>
+    state.open.filter((id) => state.profiles.some((p) => p.id === id)),
+  );
   const [message, setMessage] = useState<Message>(null);
-  const attempt = async (command: string, args: Record<string, unknown>, done: string) => {
+  const attempt = async (command: string, args: Record<string, unknown>, done: string, reset = false) => {
     setMessage(null);
     try {
       await call(command, args);
-      setName("");
+      if (reset) {
+        setName("");
+        setSelected(state.open.filter((id) => state.profiles.some((p) => p.id === id)));
+      }
       setMessage({ ok: true, text: done });
     } catch (e) {
       setMessage({ ok: false, text: String(e) });
     }
   };
-  const save = (name: string) => attempt("save_workspace", { name }, `Đã lưu ${name.trim()}`);
+  const validIds = new Set(state.profiles.map((p) => p.id));
+  const picked = selected.filter((id) => validIds.has(id));
+  const isPicked = (id: string) => picked.includes(id);
+  const toggle = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const matching = state.workspaces.find((w) => w.name === name.trim());
+  const save = (targetName: string, accounts: string[]) =>
+    attempt("save_workspace", { name: targetName, accounts }, `Đã lưu ${targetName.trim()}`, true);
   const nameOf = (id: string) => state.profiles.find((p) => p.id === id)?.name;
+  const openIds = state.open.filter((id) => validIds.has(id));
+
   return (
     <>
       <p className="hint">
-        Mỗi không gian nhớ những tài khoản đang mở và cách chia ô. Chuyển bằng nút ở đầu thanh bên hoặc Ctrl+K. Khi
+        Mỗi không gian nhớ bộ tài khoản và cách chia ô. Chuyển bằng nút ở đầu thanh bên hoặc Ctrl+K. Khi
         chuyển, tài khoản ngoài không gian đó sẽ đóng lại, vẫn giữ đăng nhập nhưng không báo tin mới.
       </p>
       <form
-        className="line"
+        className="spaces-form"
         onSubmit={(e) => {
           e.preventDefault();
-          save(name);
+          save(name, picked);
         }}
       >
-        <input
-          aria-label="Tên không gian"
-          value={name}
-          maxLength={30}
-          placeholder="Tên, ví dụ: Bán hàng"
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button type="submit" className="primary">Lưu {state.open.length} tài khoản đang mở</button>
+        <div className="line">
+          <Input
+            label="Tên không gian"
+            value={name}
+            maxLength={30}
+            placeholder="Tên, ví dụ: Bán hàng"
+            onChange={setName}
+          />
+          <button type="submit" className="primary">
+            {matching ? "Cập nhật" : "Lưu"} {picked.length} tài khoản
+          </button>
+        </div>
+        {state.profiles.length === 0 ? (
+          <small>Chưa có tài khoản nào. Hãy thêm tài khoản trước.</small>
+        ) : (
+          <div className="space-picker">
+            <div className="space-picker-head">
+              <span className="title">
+                Chọn tài khoản ({picked.length}/{state.profiles.length})
+              </span>
+              <div className="chips">
+                {openIds.length > 0 && (
+                  <Chip onClick={() => setSelected(openIds)}>Đang mở ({openIds.length})</Chip>
+                )}
+                <Chip onClick={() => setSelected(state.profiles.map((p) => p.id))}>Tất cả</Chip>
+                {picked.length > 0 && <Chip onClick={() => setSelected([])}>Bỏ chọn</Chip>}
+              </div>
+            </div>
+            <div className="space-accounts" role="group" aria-label="Tài khoản trong không gian">
+              {state.profiles.map((p) => {
+                const active = isPicked(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={active ? "space-account active" : "space-account"}
+                    style={{ "--account": colorOf(p) } as CSSProperties}
+                    aria-pressed={active}
+                    onClick={() => toggle(p.id)}
+                  >
+                    <i className="dot" aria-hidden="true" />
+                    <span>{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </form>
       <ul className="log">
         {state.workspaces.map((w) => (
           <li key={w.id} className="line">
             <span className="who">
               <span className="name">{w.name}</span>
-              <span className="meta">{w.open.map(nameOf).join(", ")}</span>
+              <span className="meta">{w.open.map(nameOf).filter(Boolean).join(", ")}</span>
             </span>
-            <button type="button" title="Thay bằng những tài khoản đang mở" onClick={() => save(w.name)}>
-              Cập nhật
+            <button
+              type="button"
+              title="Chỉnh sửa tên và tài khoản trong không gian này"
+              onClick={() => {
+                setMessage(null);
+                setName(w.name);
+                setSelected(w.open.filter((id) => validIds.has(id)));
+              }}
+            >
+              Sửa
             </button>
             <DangerButton label="Xóa" onConfirm={() => attempt("delete_workspace", { id: w.id }, `Đã xóa ${w.name}`)} />
           </li>
@@ -324,7 +398,12 @@ function BackupTab() {
         nên sang máy mới cần đăng nhập lại.
       </p>
       <div className="fields">
-        <PasswordField label="Mật khẩu của bản sao lưu" value={password} onChange={setPassword} />
+        <PasswordField
+          label="Mật khẩu của bản sao lưu"
+          value={password}
+          placeholder="Nhập mật khẩu bảo vệ file sao lưu"
+          onChange={setPassword}
+        />
       </div>
       <div className="line">
         <button type="button" className="primary" onClick={() => attempt(save)}>Lưu bản sao lưu</button>

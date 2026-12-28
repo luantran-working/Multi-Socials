@@ -1,15 +1,18 @@
 // Shared form controls. Popups use fixed positioning so nothing clips them.
 import {
-  type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject,
+  type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type KeyboardEvent,
+  type ReactNode, type Ref, type RefObject, type TextareaHTMLAttributes,
   useEffect, useId, useLayoutEffect, useRef, useState,
 } from "react";
 import type { State } from "./api";
 import { Icon, IconButton, type IconName } from "./Icon";
 
+export { DatePicker, DateTimePicker, formatDateValue, type DateTimePickerProps } from "./DateTimePicker";
+
 export type Option<T> = { value: T; label: string; icon?: ReactNode };
 
 /** Closes on outside press, resize, or when the window loses focus. */
-function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
+export function useDismiss(open: boolean, root: RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
     if (!open) return;
     const press = (e: PointerEvent) => {
@@ -36,15 +39,17 @@ function List<T>(props: {
   onHover: (index: number) => void;
 }) {
   const list = useRef<HTMLUListElement>(null);
-  const [style, setStyle] = useState<React.CSSProperties>({ visibility: "hidden" });
+  const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
   useLayoutEffect(() => {
     const a = props.anchor.current!.getBoundingClientRect();
     const wanted = Math.min(list.current!.scrollHeight + 2, 280);
     const below = window.innerHeight - a.bottom - 12;
     const up = below < wanted && a.top > below;
     const maxHeight = Math.min(wanted, up ? a.top - 12 : below);
+    const width = Math.max(a.width, list.current!.offsetWidth);
+    const left = Math.min(Math.max(a.left, 12), Math.max(12, window.innerWidth - width - 12));
     setStyle({
-      left: a.left,
+      left,
       minWidth: a.width,
       maxHeight,
       ...(up ? { bottom: window.innerHeight - a.top + 4 } : { top: a.bottom + 4 }),
@@ -77,10 +82,153 @@ function List<T>(props: {
   );
 }
 
+/** Standardized text input; `placeholder` is required so no box looks blank or ambiguous. */
+export function Input({
+  label,
+  placeholder,
+  value,
+  onChange,
+  icon,
+  clearable = false,
+  invalid = false,
+  ref,
+  className,
+  ...rest
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  icon?: IconName;
+  clearable?: boolean;
+  invalid?: boolean;
+  ref?: Ref<HTMLInputElement>;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "placeholder" | "value" | "ref">) {
+  const showClear = clearable && value.length > 0 && !rest.disabled && !rest.readOnly;
+  const classes = [
+    "input-wrap",
+    icon && "has-icon",
+    showClear && "has-clear",
+    invalid && "invalid",
+    className,
+  ].filter(Boolean).join(" ");
+
+  if (!icon && !clearable && !invalid) {
+    return (
+      <input
+        {...rest}
+        ref={ref}
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        className={className}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+
+  return (
+    <div className={classes}>
+      {icon && (
+        <span className="input-icon" aria-hidden="true">
+          <Icon name={icon} />
+        </span>
+      )}
+      <input
+        {...rest}
+        ref={ref}
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {showClear && (
+        <IconButton
+          icon="close"
+          label={`Xóa ${label.toLowerCase()}`}
+          className="input-clear"
+          onClick={() => onChange("")}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Search box with leading search icon and custom clear button (hides native OS clear glyph). */
+export function SearchInput({
+  label,
+  placeholder,
+  value,
+  onChange,
+  ref,
+  ...rest
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  ref?: Ref<HTMLInputElement>;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "onChange" | "placeholder" | "value" | "ref">) {
+  return (
+    <Input
+      {...rest}
+      ref={ref}
+      type="search"
+      label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      icon="search"
+      clearable
+      className="search-input"
+    />
+  );
+}
+
+/** Standardized textarea; `placeholder` is required for clarity. */
+export function TextArea({
+  label,
+  placeholder,
+  value,
+  onChange,
+  invalid = false,
+  showCount = false,
+  ...rest
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  invalid?: boolean;
+  showCount?: boolean;
+} & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "placeholder" | "value">) {
+  const field = (
+    <textarea
+      {...rest}
+      aria-label={label}
+      aria-invalid={invalid || undefined}
+      placeholder={placeholder}
+      value={value}
+      className={invalid ? "invalid" : rest.className}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+  if (!showCount || !rest.maxLength) return field;
+  return (
+    <div className="textarea-wrap">
+      {field}
+      <small className="char-count">{value.length}/{rest.maxLength}</small>
+    </div>
+  );
+}
+
 export function Select<T extends string | number>(props: {
   label: string;
   value: T;
   options: Option<T>[];
+  placeholder?: string;
+  disabled?: boolean;
   onChange: (value: T) => void;
 }) {
   const id = useId();
@@ -92,6 +240,7 @@ export function Select<T extends string | number>(props: {
   useDismiss(open, root, () => setOpen(false));
 
   const show = () => {
+    if (props.disabled) return;
     setCursor(Math.max(current, 0));
     setOpen(true);
   };
@@ -100,6 +249,7 @@ export function Select<T extends string | number>(props: {
     if (o.value !== props.value) props.onChange(o.value);
   };
   const onKeyDown = (e: KeyboardEvent) => {
+    if (props.disabled) return;
     const last = props.options.length - 1;
     const moves: Record<string, number> = {
       ArrowDown: Math.min(cursor + 1, last),
@@ -131,6 +281,7 @@ export function Select<T extends string | number>(props: {
   };
 
   const shown = props.options[current];
+  const isEmpty = !shown && props.placeholder;
   return (
     <div className="select" ref={root}>
       <button
@@ -140,11 +291,13 @@ export function Select<T extends string | number>(props: {
         aria-expanded={open}
         aria-controls={id}
         aria-activedescendant={open ? `${id}-${cursor}` : undefined}
+        disabled={props.disabled}
+        className={isEmpty ? "empty" : undefined}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
       >
         {shown?.icon}
-        <span>{shown?.label ?? String(props.value)}</span>
+        <span>{shown?.label ?? props.placeholder ?? String(props.value)}</span>
         <Icon name="down" />
       </button>
       {open && (
@@ -174,6 +327,35 @@ export const AccountSelect = (props: { state: State; value: string; onChange: (i
   />
 );
 
+/** Reusable button with consistent variants and optional icon. */
+export function Button({
+  variant = "default",
+  size = "md",
+  icon,
+  children,
+  className,
+  type = "button",
+  ...rest
+}: {
+  variant?: "default" | "primary" | "danger" | "ghost";
+  size?: "sm" | "md";
+  icon?: IconName;
+  children: ReactNode;
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const classes = [
+    variant !== "default" && variant,
+    size === "sm" && "btn-sm",
+    icon && "btn-icon",
+    className,
+  ].filter(Boolean).join(" ");
+  return (
+    <button {...rest} type={type} className={classes || undefined}>
+      {icon && <Icon name={icon} />}
+      {children}
+    </button>
+  );
+}
+
 /** Acts on the second press, for things that cannot be undone. */
 export function DangerButton(props: { label: string; confirm?: string; onConfirm: () => void }) {
   const [asking, setAsking] = useState(false);
@@ -192,12 +374,47 @@ export function DangerButton(props: { label: string; confirm?: string; onConfirm
   );
 }
 
+/** Small rounded pill button used for presets, quick tags, and workspaces. */
+export function Chip({
+  active,
+  title,
+  onClick,
+  children,
+}: {
+  active?: boolean;
+  title?: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="chip"
+      title={title}
+      aria-pressed={active}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Compact status pill. */
+export const Badge = ({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "accent" | "alert" | "good";
+  children: ReactNode;
+}) => <span className={`badge badge-${tone}`}>{children}</span>;
+
 /** Free text with suggestions. */
 export function Combobox(props: {
   label: string;
   value: string;
   suggestions: string[];
-  placeholder?: string;
+  placeholder: string;
+  clearable?: boolean;
   onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -235,16 +452,17 @@ export function Combobox(props: {
   };
   return (
     <div className="combo" ref={root}>
-      <input
+      <Input
         role="combobox"
-        aria-label={props.label}
+        label={props.label}
         aria-expanded={visible}
         aria-controls={id}
         aria-activedescendant={visible && cursor >= 0 ? `${id}-${cursor}` : undefined}
         value={props.value}
         placeholder={props.placeholder}
-        onChange={(e) => {
-          props.onChange(e.target.value);
+        clearable={props.clearable}
+        onChange={(next) => {
+          props.onChange(next);
           setCursor(-1);
           setOpen(true);
         }}
@@ -321,41 +539,104 @@ export const SwitchRow = (props: {
   </label>
 );
 
-export const Field = (props: { label: string; wide?: boolean; children: ReactNode }) => (
+export const Field = (props: {
+  label: string;
+  wide?: boolean;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) => (
   <div className={props.wide ? "field wide" : "field"}>
-    <span aria-hidden="true">{props.label}</span>
+    <span aria-hidden="true">
+      {props.label}
+      {props.required && <i className="req" title="Bắt buộc">*</i>}
+    </span>
     {props.children}
+    {props.error ? (
+      <small className="field-error" role="alert">{props.error}</small>
+    ) : props.hint ? (
+      <small className="field-hint">{props.hint}</small>
+    ) : null}
   </div>
 );
 
 export const TextField = ({
-  label, wide, onChange, ...input
+  label, wide, required, hint, error, placeholder, value, onChange, icon, clearable, ref, ...input
 }: {
   label: string;
   wide?: boolean;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  placeholder: string;
+  value: string;
+  icon?: IconName;
+  clearable?: boolean;
+  ref?: Ref<HTMLInputElement>;
   onChange: (value: string) => void;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, "onChange">) => (
-  <Field label={label} wide={wide}>
-    <input {...input} aria-label={label} onChange={(e) => onChange(e.target.value)} />
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "placeholder" | "value" | "ref">) => (
+  <Field label={label} wide={wide} required={required} hint={hint} error={error}>
+    <Input
+      {...input}
+      ref={ref}
+      label={label}
+      placeholder={placeholder}
+      value={value}
+      icon={icon}
+      clearable={clearable}
+      invalid={Boolean(error)}
+      onChange={onChange}
+    />
+  </Field>
+);
+
+export const TextAreaField = ({
+  label, wide, required, hint, error, placeholder, value, onChange, showCount, ...textarea
+}: {
+  label: string;
+  wide?: boolean;
+  required?: boolean;
+  hint?: string;
+  error?: string;
+  placeholder: string;
+  value: string;
+  showCount?: boolean;
+  onChange: (value: string) => void;
+} & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "placeholder" | "value">) => (
+  <Field label={label} wide={wide} required={required} hint={hint} error={error}>
+    <TextArea
+      {...textarea}
+      label={label}
+      placeholder={placeholder}
+      value={value}
+      invalid={Boolean(error)}
+      showCount={showCount}
+      onChange={onChange}
+    />
   </Field>
 );
 
 export function PasswordField(props: {
   label: string;
   value: string;
-  placeholder?: string;
+  placeholder: string;
   autoFocus?: boolean;
+  required?: boolean;
+  hint?: string;
+  error?: string;
   onChange: (value: string) => void;
 }) {
   const [visible, setVisible] = useState(false);
   return (
-    <Field label={props.label}>
-      <div className="password">
+    <Field label={props.label} required={props.required} hint={props.hint} error={props.error}>
+      <div className={props.error ? "password invalid" : "password"}>
         <input
           type={visible ? "text" : "password"}
           autoComplete="off"
           spellCheck={false}
           aria-label={props.label}
+          aria-invalid={Boolean(props.error) || undefined}
           autoFocus={props.autoFocus}
           value={props.value}
           placeholder={props.placeholder}
@@ -376,12 +657,28 @@ export function PasswordField(props: {
 export type Message = { ok: boolean; text: string } | null;
 export const Status = ({ message }: { message: Message }) =>
   message && (
-    <span className={message.ok ? "good" : "bad"} role={message.ok ? "status" : "alert"}>
-      {message.text}
+    <span className={message.ok ? "status good" : "status bad"} role={message.ok ? "status" : "alert"}>
+      <Icon name={message.ok ? "check" : "alert"} />
+      <span>{message.text}</span>
     </span>
   );
 
-/** A page of tabs that fits the window without scrolling. */
+/** Reusable empty placeholder for lists or blank pages. */
+export const EmptyState = (props: {
+  icon?: IconName;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) => (
+  <div className="empty-state">
+    {props.icon && <Icon name={props.icon} />}
+    <p className="empty-title">{props.title}</p>
+    {props.description && <small>{props.description}</small>}
+    {props.action}
+  </div>
+);
+
+/** A page of tabs that fits the window without scrolling, or a modal dialog when `variant="dialog"`. */
 export function Sheet<T extends string>(props: {
   title: string;
   tabs: { id: T; label: string; icon: IconName }[];
@@ -389,9 +686,20 @@ export function Sheet<T extends string>(props: {
   onTab: (tab: T) => void;
   onClose: () => void;
   footer?: ReactNode;
+  variant?: "page" | "dialog";
   children: ReactNode;
 }) {
   const id = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isDialog = props.variant === "dialog";
+
+  useEffect(() => {
+    if (!isDialog) return;
+    if (!dialogRef.current?.contains(document.activeElement)) {
+      dialogRef.current?.focus({ preventScroll: true });
+    }
+  }, [isDialog]);
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (!step) return;
@@ -401,34 +709,60 @@ export function Sheet<T extends string>(props: {
     props.onTab(props.tabs[next].id);
     (e.currentTarget.children[next] as HTMLElement).focus();
   };
+
+  const frame = (
+    <div className="frame">
+      <header>
+        <h1>{props.title}</h1>
+        <IconButton icon="close" label="Đóng" onClick={props.onClose} />
+      </header>
+      <div className="tabs" role="tablist" aria-orientation="vertical" onKeyDown={onKeyDown}>
+        {props.tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`${id}-${t.id}`}
+            aria-selected={t.id === props.tab}
+            tabIndex={t.id === props.tab ? 0 : -1}
+            onClick={() => props.onTab(t.id)}
+          >
+            <Icon name={t.icon} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="body" role="tabpanel" aria-labelledby={`${id}-${props.tab}`}>
+        {props.children}
+      </div>
+      {props.footer && <footer>{props.footer}</footer>}
+    </div>
+  );
+
+  if (isDialog) {
+    return (
+      <div
+        className="dialog-backdrop"
+        onPointerDown={(e) => e.target === e.currentTarget && props.onClose()}
+      >
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={props.title}
+          tabIndex={-1}
+          className="sheet dialog"
+          onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && props.onClose()}
+        >
+          {frame}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <main className="sheet" onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && props.onClose()}>
-      <div className="frame">
-        <header>
-          <h1>{props.title}</h1>
-          <IconButton icon="close" label="Đóng" onClick={props.onClose} />
-        </header>
-        <div className="tabs" role="tablist" aria-orientation="vertical" onKeyDown={onKeyDown}>
-          {props.tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`${id}-${t.id}`}
-              aria-selected={t.id === props.tab}
-              tabIndex={t.id === props.tab ? 0 : -1}
-              onClick={() => props.onTab(t.id)}
-            >
-              <Icon name={t.icon} />
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="body" role="tabpanel" aria-labelledby={`${id}-${props.tab}`}>
-          {props.children}
-        </div>
-        {props.footer && <footer>{props.footer}</footer>}
-      </div>
+      {frame}
     </main>
   );
 }

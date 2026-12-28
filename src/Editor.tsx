@@ -190,7 +190,13 @@ export function Editor({ state, profile, deleting = false, onSaved, onDeleted, o
                 />
               </Field>
               {platform === OTHER && (
-                <TextField wide label="Địa chỉ trang" value={form.url} onChange={(url) => set({ url })} />
+                <TextField
+                  wide
+                  label="Địa chỉ trang"
+                  value={form.url}
+                  placeholder="https://example.com/"
+                  onChange={(url) => set({ url })}
+                />
               )}
               <Field label="Nhóm">
                 <Combobox
@@ -265,7 +271,13 @@ export function Editor({ state, profile, deleting = false, onSaved, onDeleted, o
                     placeholder="Ví dụ: 203.0.113.10"
                     onChange={setHost}
                   />
-                  <TextField label="Cổng" inputMode="numeric" value={form.port} onChange={(port) => setProxy({ port })} />
+                  <TextField
+                    label="Cổng"
+                    inputMode="numeric"
+                    value={form.port}
+                    placeholder="8080"
+                    onChange={(port) => setProxy({ port })}
+                  />
                   <TextField
                     label="Tên đăng nhập"
                     autoComplete="off"
@@ -276,7 +288,7 @@ export function Editor({ state, profile, deleting = false, onSaved, onDeleted, o
                   <PasswordField
                     label="Mật khẩu"
                     value={form.password ?? ""}
-                    placeholder={profile?.proxy?.hasPassword && form.password === null ? "Đã lưu" : ""}
+                    placeholder={profile?.proxy?.hasPassword && form.password === null ? "Đã lưu" : "Để trống nếu không có"}
                     onChange={(password) => setProxy({ password })}
                   />
                 </div>

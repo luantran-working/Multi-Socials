@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { call, type Snippet, type State } from "./api";
 import { Icon, IconButton } from "./Icon";
-import { Field, type Message, Status, TextField } from "./ui";
+import { type Message, Status, TextAreaField, TextField } from "./ui";
 
 const BLANK: Snippet = { id: "", title: "", text: "" };
 
@@ -67,15 +67,13 @@ function Form(props: { snippet: Snippet; onAdded: () => void; onDeleted: () => v
   return (
     <form className="body" onSubmit={submit}>
       <TextField label="Tên" autoFocus value={title} placeholder="Ví dụ: Phí ship" onChange={setTitle} />
-      <Field label="Nội dung">
-        <textarea
-          aria-label="Nội dung"
-          rows={7}
-          value={text}
-          placeholder="Ví dụ: Dạ phí ship nội thành 20k, ngoại tỉnh 30k ạ."
-          onChange={(e) => setText(e.target.value)}
-        />
-      </Field>
+      <TextAreaField
+        label="Nội dung"
+        rows={7}
+        value={text}
+        placeholder="Ví dụ: Dạ phí ship nội thành 20k, ngoại tỉnh 30k ạ."
+        onChange={setText}
+      />
       <p className="hint">
         Đang ở ô chat, nhấn Ctrl+Shift+K rồi chọn câu mẫu. App chỉ điền chữ, bạn tự bấm gửi.
       </p>

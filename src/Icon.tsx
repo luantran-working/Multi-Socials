@@ -38,6 +38,11 @@ const PATHS = {
   grid4: "M4 5h16v14H4zM12 5v14M4 12h16",
   grid6: "M4 5h16v14H4zM9.300 5v14M14.700 5v14M4 12h16",
   grid9: "M4 5h16v14H4zM9.300 5v14M14.700 5v14M4 9.700h16M4 14.300h16",
+  calendar: "M4 6.5h16v13H4zM4 10.5h16M8.5 4v4M15.5 4v4",
+  search: "M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4 4",
+  alert: "M12 4L3.5 19h17zM12 10v4M12 16.5h.01",
+  info: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 11v5M12 8h.01",
+  trash: "M5 7h14M9.5 7V4.5h5V7M7 7l1 12.5h8L17 7M10 11v5M14 11v5",
 };
 
 export type IconName = keyof typeof PATHS;
