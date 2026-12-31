@@ -29,6 +29,8 @@ export type Settings = {
   notifications: boolean;
   fitPages: boolean;
   savePasswords: boolean;
+  /** Open links from pages in the browser that is already running. */
+  openLinksInBrowser: boolean;
   quietDaily: boolean;
   /** Minutes past midnight. */
   quietFrom: number;

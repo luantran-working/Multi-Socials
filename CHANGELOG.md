@@ -2,6 +2,17 @@
 
 Các thay đổi đáng chú ý của Multi-Socials. Phiên bản theo [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-31
+
+### Thêm mới
+
+- **Mở link ra trình duyệt đang mở:** link bấm từ trang mạng xã hội mở thành tab trong trình duyệt bạn đang mở sẵn (ưu tiên trình duyệt mặc định nếu đang chạy); khi không có trình duyệt nào đang mở thì link mở trong cửa sổ riêng của ứng dụng.
+- **Cài đặt mới trong tab Hiển thị:** công tắc **Mở link ra trình duyệt đang mở**; tắt đi để luôn mở link trong cửa sổ riêng như trước.
+
+### Thay đổi
+
+- Popup đăng nhập (cửa sổ mở kèm kích thước riêng) vẫn mở trong cửa sổ riêng để giữ phiên đăng nhập của tài khoản.
+
 ## [1.6.0] - 2026-12-28
 
 ### Thêm mới

@@ -34,6 +34,7 @@ Multi-Socials gồm hai phần: **lõi Rust (Tauri 2)** quản lý cửa sổ, w
 | `state.rs` | `App` / `Session`: kho dữ liệu đang chạy, bố cục các ô (chia 1/2/4/6/9, tỉ lệ kéo), zoom trang, phát sự kiện `state` cho giao diện, khóa/mở khóa |
 | `commands.rs` | Các lệnh cho giao diện: tài khoản, mở/đóng, điều hướng, chia ô, cài đặt, khóa app, sao lưu/khôi phục, dọn thùng rác phiên, tác vụ nền (tự ngủ, tự khóa, nhắc việc) |
 | `browser.rs` | Tạo và gắn webview tài khoản, cờ Chromium (proxy, WebRTC), tiêm `page.js`, nhận tiêu đề/favicon/thông báo, quyền thông báo, tắt tiếng, popup đăng nhập, đóng webview an toàn |
+| `external.rs` | Mở link trong trình duyệt người dùng đang mở sẵn (ưu tiên trình duyệt mặc định nếu đang chạy); trả về `false` để quay lại cửa sổ riêng khi không có trình duyệt nào |
 | `profile.rs` | Mô hình `Profile`, `Store`, `Settings`; đọc/ghi `profiles.json` nguyên tử; sắp xếp nhóm, ghim, đổi chỗ; kiểm tra URL; giờ Không làm phiền; test đơn vị |
 | `proxy.rs` | Mô hình proxy HTTP/SOCKS5 theo tài khoản, relay SOCKS5 cục bộ cho proxy có mật khẩu, kiểm tra IP qua proxy |
 | `notify.rs` | Đếm số chưa đọc từ tiêu đề và thông báo trang, toast Windows, lịch sử thông báo trong bộ nhớ, badge taskbar/khay, Không làm phiền |

@@ -39,6 +39,7 @@ App viết bằng **Tauri 2 (Rust) + React + TypeScript**, dùng **WebView2** c�
 - **Nhắc việc:** đến giờ báo bằng thông báo Windows, kể cả khi đang Không làm phiền; việc quá giờ lúc app tắt sẽ báo khi mở lại.
 - **Không gian làm việc:** lưu bộ tài khoản đang mở và cách chia ô, chuyển bằng một bấm ở thanh bên.
 - **Mở link bằng tài khoản khác:** qua menu chuột phải trên link hoặc trang.
+- **Link mở bằng trình duyệt đang dùng:** bấm link từ trang mạng xã hội sẽ mở trong trình duyệt bạn đang mở sẵn (ưu tiên trình duyệt mặc định nếu đang chạy); khi không có trình duyệt nào đang mở thì link mở trong cửa sổ riêng như trước. Tắt được trong Cài đặt › Hiển thị.
 - **Trang chi tiết tài khoản:** trang đang xem, RAM, dung lượng, khách hàng, việc cần nhắc; xóa bộ nhớ đệm hoặc phiên đăng nhập.
 - **Menu chuột phải** gốc của Windows trên tài khoản, nhóm và đầu khung.
 

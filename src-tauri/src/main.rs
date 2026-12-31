@@ -4,6 +4,7 @@ mod actions;
 mod book;
 mod browser;
 mod commands;
+mod external;
 mod icons;
 mod memory;
 mod notify;

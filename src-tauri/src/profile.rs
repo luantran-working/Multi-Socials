@@ -46,6 +46,9 @@ pub struct Settings {
     pub fit_pages: bool,
     /// Let pages offer to remember passwords.
     pub save_passwords: bool,
+    /// Send links from pages to the browser the user already has open; with
+    /// no browser running they still open in the app's own window.
+    pub open_links_in_browser: bool,
     /// Silence notifications every day between two times, minutes past midnight.
     pub quiet_daily: bool,
     pub quiet_from: u32,
@@ -76,6 +79,7 @@ impl Default for Settings {
             notifications: true,
             fit_pages: true,
             save_passwords: true,
+            open_links_in_browser: true,
             quiet_daily: false,
             quiet_from: 22 * 60,
             quiet_to: 7 * 60,
@@ -421,5 +425,7 @@ mod tests {
         let s: Store = serde_json::from_str(old).unwrap();
         assert_eq!(s.profiles[0].proxy.as_ref().unwrap().server(), "socks5://h:1");
         assert!(s.profiles[1].proxy.is_none());
+        // Settings added later keep their default when reading an old file.
+        assert!(s.settings.open_links_in_browser);
     }
 }

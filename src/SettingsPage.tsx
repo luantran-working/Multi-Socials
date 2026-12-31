@@ -65,6 +65,12 @@ export function SettingsPage({ state, run, first, onClose }: Props) {
             checked={state.collapsed}
             onChange={(collapsed) => run("set_collapsed", { collapsed })}
           />
+          <SwitchRow
+            title="Mở link ra trình duyệt đang mở"
+            hint="Link bấm từ trang mạng xã hội mở thành tab trong trình duyệt bạn đang mở sẵn. Tắt để luôn mở cửa sổ riêng; khi không có trình duyệt nào đang mở thì link vẫn mở cửa sổ riêng."
+            checked={settings.openLinksInBrowser}
+            onChange={(openLinksInBrowser) => change({ openLinksInBrowser })}
+          />
         </>
       )}
       {tab === "notices" && (

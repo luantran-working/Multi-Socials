@@ -110,11 +110,30 @@ pub fn ensure(app: &AppHandle, id: &str) -> Result<Webview> {
         .scroll_bar_style(ScrollBarStyle::FluentOverlay)
         .focused(false)
         .initialization_script(include_str!("page.js"))
-        // Login popups open in the same session as the page that asked.
-        .on_new_window(move |url, _| {
-            let locked = popup_app.state::<App>().session().locked;
+        // Login popups (which request a sized window) open in the same session
+        // as the page that asked. Plain links go to the browser the user
+        // already has open; with none running they fall back to a popup window.
+        .on_new_window(move |url, features| {
+            let (locked, open_links) = {
+                let state = popup_app.state::<App>();
+                let session = state.session();
+                (session.locked, session.store.settings.open_links_in_browser)
+            };
+            if locked {
+                return NewWindowResponse::Deny;
+            }
             match url.scheme() {
-                "http" | "https" | "about" | "blob" if !locked => NewWindowResponse::Allow,
+                "http" | "https" => {
+                    let external = open_links
+                        && features.size().is_none()
+                        && crate::external::open_in_running_browser(url.as_str());
+                    if external {
+                        NewWindowResponse::Deny
+                    } else {
+                        NewWindowResponse::Allow
+                    }
+                }
+                "about" | "blob" => NewWindowResponse::Allow,
                 _ => NewWindowResponse::Deny,
             }
         })
